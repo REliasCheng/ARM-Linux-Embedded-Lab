@@ -85,6 +85,10 @@ def main():
                              "EVENT COMMAND_SENT", "EVENT DATA seq=2 value=43"]
                 if "EVENT ACK seq=1 payload=PONG" in log:
                     raise RuntimeError("premature ACK was accepted")
+                # The simulator writes events to a pipe. Drain it after the
+                # process exits so the retained log includes those events.
+                simulator_file.write(sim.stdout.read().encode())
+                simulator_file.flush()
                 simulator_events = simulator_log.read_text(errors="replace")
                 if ("EVENT PREMATURE_ACK_SENT seq=1" not in simulator_events or
                         "EVENT COMMAND_RECEIVED seq=1 payload=PING" not in simulator_events):
