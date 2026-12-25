@@ -20,7 +20,7 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
   target_link_libraries(device_monitor PRIVATE frame_protocol linux_device_port)
   if(NOT CMAKE_CROSSCOMPILING)
     find_package(Python3 REQUIRED COMPONENTS Interpreter)
-    foreach(scenario normal malformed disconnect timeout)
+    foreach(scenario normal malformed disconnect timeout premature_ack)
       add_test(NAME pty_${scenario} COMMAND ${Python3_EXECUTABLE}
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/pty_integration.py
         --scenario ${scenario} --monitor $<TARGET_FILE:device_monitor>

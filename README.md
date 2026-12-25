@@ -24,7 +24,7 @@ cmake --build build --parallel
 ctest --test-dir build --output-on-failure
 ```
 
-CTest runs a portable protocol test and four real PTY scenarios: `normal`, `malformed`, `disconnect`, `timeout`. To run one scenario and retain its own logs:
+CTest runs a portable protocol test and five real PTY scenarios: `normal`, `malformed`, `disconnect`, `timeout`, `premature_ack`. The last scenario confirms that an unsolicited PONG cannot satisfy the pending command. To run one scenario and retain its own logs:
 
 ```sh
 python3 tests/pty_integration.py --scenario normal --monitor build/device_monitor --simulator tools/pty_device_simulator.py
@@ -42,7 +42,7 @@ The original [misc-device module](kernel/lab_echo.c) has a separate Kbuild path.
 
 | Layer | Current implementation |
 | --- | --- |
-| Linux Host | Real kernel PTY node and C device I/O; GCC, Clang and application Sanitizer each passed 5/5 PR tests |
+| Linux Host | Real kernel PTY node and C device I/O; GCC, Clang and application Sanitizer each passed 6/6 PR tests, including premature ACK rejection |
 | AArch64 | Cross-compiled userspace ELF and QEMU userspace protocol/PTY normal execution passed in PR CI |
 | Host kernel module | Real x86_64 external Kbuild `.ko` against packaged 6.8.0-147-generic headers; not loaded |
 | RK3566 | Historical Tspi-RK3566, `tspi-rk3566-user-v10-linux.dts` and excluded 4.19.232 module metadata only; no board boot, target driver, Device Tree or hardware verification |

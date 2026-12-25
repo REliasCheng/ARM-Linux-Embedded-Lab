@@ -12,9 +12,10 @@ python3 tests/pty_integration.py --scenario normal --monitor build/device_monito
 python3 tests/pty_integration.py --scenario malformed --monitor build/device_monitor --simulator tools/pty_device_simulator.py
 python3 tests/pty_integration.py --scenario disconnect --monitor build/device_monitor --simulator tools/pty_device_simulator.py
 python3 tests/pty_integration.py --scenario timeout --monitor build/device_monitor --simulator tools/pty_device_simulator.py
+python3 tests/pty_integration.py --scenario premature_ack --monitor build/device_monitor --simulator tools/pty_device_simulator.py
 ```
 
-The four scenarios have finite waits and return nonzero if any required event or exit code is missing. Evidence under `build/artifacts/` includes monitor and simulator logs plus `result.json`. The harness terminates only children it created. CTest has a 12-second outer timeout.
+The five scenarios have finite waits and return nonzero if any required event or exit code is missing. The premature ACK scenario expects the monitor to reject the exchange and exit with failure; the test harness itself passes only when that rejection occurs. Evidence under `build/artifacts/` includes monitor and simulator logs plus `result.json`. The harness terminates only children it created. CTest has a 12-second outer timeout.
 
 ## Framing and model
 
@@ -22,4 +23,4 @@ Frame bytes are `A5 5A | type:u8 | sequence:u16 big-endian | length:u8 | payload
 
 Monitor states are INITIALIZED → OPENING → RUNNING → STOPPED on normal completion. Invalid frames pass through PROTOCOL_ERROR and resume RUNNING without changing accepted data. Timeout and PTY master close enter TIMEOUT or DISCONNECTED, respectively, before resource cleanup and STOPPED. The monitor uses a five-second operation deadline (700 ms in the timeout scenario), a 500 ms command write deadline, and rejects unexpected disconnects. No stale `/dev/pts` path is retried: the harness must create a new PTY for a new run. The simulator and monitor each own only their own descriptors.
 
-`normal` sends split DATA seq 1, receives the monitor's actual COMMAND over the PTY, returns ACK, then sends DATA seq 2. `malformed` adds noise, wrong checksum, oversized length and out-of-order DATA seq 3 before valid seq 2. `disconnect` closes the master after DATA seq 1; `timeout` leaves the node open without sending data. `read`, `write`, `poll`, `EINTR`, `EAGAIN`, EOF/HUP and partial-write paths are handled in the Linux adapter and monitor. The real PTY scenarios exercise the ordinary kernel paths; uncommon error branches are not presented as separately injected syscall evidence.
+`normal` sends split DATA seq 1, receives the monitor's actual COMMAND over the PTY, returns ACK, then sends DATA seq 2. `malformed` adds noise, wrong checksum, oversized length and out-of-order DATA seq 3 before valid seq 2. `disconnect` closes the master after DATA seq 1; `timeout` leaves the node open without sending data. `premature_ack` sends a valid PONG before the monitor has issued PING, then withholds the reply after PING; the monitor must reject the early ACK and report failure. `read`, `write`, `poll`, `EINTR`, `EAGAIN`, EOF/HUP and partial-write paths are handled in the Linux adapter and monitor. The real PTY scenarios exercise the ordinary kernel paths; uncommon error branches are not presented as separately injected syscall evidence.

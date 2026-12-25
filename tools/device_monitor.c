@@ -93,7 +93,7 @@ int main(int argc, char **argv)
                                 puts("EVENT COMMAND_SENT seq=1 payload=PING");
                             }
                         } else { puts("EVENT REJECT sequence"); set_state(&state, PROTOCOL_ERROR); set_state(&state, RUNNING); }
-                    } else if(frame.type == FRAME_ACK && frame.sequence == 1 && frame.length == 4 &&
+                    } else if(command_sent && frame.type == FRAME_ACK && frame.sequence == 1 && frame.length == 4 &&
                               memcmp(frame.payload, "PONG", 4) == 0) { ack_seen = true; puts("EVENT ACK seq=1 payload=PONG"); }
                     else { puts("EVENT REJECT unexpected_frame"); set_state(&state, PROTOCOL_ERROR); set_state(&state, RUNNING); }
                 }
