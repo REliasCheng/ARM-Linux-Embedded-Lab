@@ -24,7 +24,7 @@ cmake --build build --parallel
 ctest --test-dir build --output-on-failure
 ```
 
-CTest runs a portable protocol test and four real PTY scenarios: `normal`, `malformed`, `disconnect`, `timeout`. To run one scenario and retain its own logs:
+CTest runs a portable protocol test and five real PTY scenarios: `normal`, `malformed`, `disconnect`, `timeout`, `premature_ack`. The last scenario confirms that an unsolicited PONG cannot satisfy the pending command. To run one scenario and retain its own logs:
 
 ```sh
 python3 tests/pty_integration.py --scenario normal --monitor build/device_monitor --simulator tools/pty_device_simulator.py
