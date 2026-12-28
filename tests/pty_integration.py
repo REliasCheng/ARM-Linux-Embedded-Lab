@@ -28,7 +28,10 @@ def main():
     parser.add_argument("--monitor", type=Path, required=True)
     parser.add_argument("--simulator", type=Path, required=True)
     parser.add_argument("--wrapper", default="")
+    parser.add_argument("--unmet-invalid-expectation", action="store_true")
     args = parser.parse_args()
+    if args.unmet_invalid_expectation and args.scenario not in ("disconnect", "timeout"):
+        parser.error("unmet invalid expectation requires disconnect or timeout")
     root = Path.cwd() / "artifacts" / f"{args.scenario}-{uuid.uuid4().hex[:10]}"
     root.mkdir(parents=True, exist_ok=False)
     monitor_log = root / "monitor.log"
@@ -56,6 +59,8 @@ def main():
                 command += ["--expect-data", "1", "--expect-disconnect"]
             elif args.scenario == "timeout":
                 command += ["--expect-data", "0", "--expect-timeout"]
+            if args.unmet_invalid_expectation:
+                command += ["--expect-invalid", "1"]
             monitor = subprocess.Popen(command, stdout=monitor_file, stderr=subprocess.STDOUT)
             deadline = time.monotonic() + 3
             while time.monotonic() < deadline:
@@ -72,9 +77,9 @@ def main():
             if args.scenario != "timeout":
                 sim.wait(timeout=3)
             log = monitor_log.read_text(errors="replace")
-            expected_monitor_exit = 1 if args.scenario == "premature_ack" else 0
+            expected_monitor_exit = 1 if args.scenario == "premature_ack" or args.unmet_invalid_expectation else 0
             required = ["EVENT OPEN path=/dev/pts/", "STATE RUNNING", "EVENT CLOSE fd_released=1",
-                        "result=FAIL" if args.scenario == "premature_ack" else "result=PASS"]
+                        "result=FAIL" if expected_monitor_exit else "result=PASS"]
             if args.scenario in ("normal", "malformed"):
                 required += ["EVENT DATA seq=1 value=42", "EVENT DATA seq=2 value=43",
                              "EVENT COMMAND_SENT", "EVENT ACK seq=1 payload=PONG"]
