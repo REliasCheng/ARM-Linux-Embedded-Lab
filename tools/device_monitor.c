@@ -23,6 +23,12 @@ static void set_state(state_t *state, state_t next)
     fflush(stdout);
 }
 
+static bool invalid_expectation_met(const frame_parser_t *parser, const device_model_t *model,
+                                    unsigned expect_invalid)
+{
+    return (uint64_t)parser->rejected + model->rejected_sequence >= expect_invalid;
+}
+
 static bool parse_count(const char *s, unsigned *value)
 {
     if(s == NULL || *s == '\0' || *s == '-') return false;
@@ -73,7 +79,7 @@ int main(int argc, char **argv)
             if(n < 0 && errno == EINTR) continue;
             if(n < 0 && (errno == EAGAIN || errno == EWOULDBLOCK)) continue;
             if(n < 0 && errno != EIO) { perror("read"); set_state(&state, FAILED); break; }
-            if(n <= 0) { set_state(&state, DISCONNECTED); success = expect_disconnect && model.accepted >= expect_data; break; }
+            if(n <= 0) { set_state(&state, DISCONNECTED); success = expect_disconnect && model.accepted >= expect_data && invalid_expectation_met(&parser, &model, expect_invalid); break; }
             printf("EVENT READ bytes=%ld\n", (long)n);
             for(ssize_t i = 0; i < n; i++) {
                 frame_t frame;
@@ -101,11 +107,11 @@ int main(int argc, char **argv)
             }
             fflush(stdout);
             if(!expect_disconnect && !expect_timeout && model.accepted >= expect_data && ack_seen &&
-               parser.rejected + model.rejected_sequence >= expect_invalid) { success = true; break; }
+               invalid_expectation_met(&parser, &model, expect_invalid)) { success = true; break; }
         }
-        if(pfd.revents & (POLLERR | POLLHUP)) { set_state(&state, DISCONNECTED); success = expect_disconnect && model.accepted >= expect_data; break; }
+        if(pfd.revents & (POLLERR | POLLHUP)) { set_state(&state, DISCONNECTED); success = expect_disconnect && model.accepted >= expect_data && invalid_expectation_met(&parser, &model, expect_invalid); break; }
     }
-    if(!success && expect_timeout && state == RUNNING && model.accepted == 0) { set_state(&state, TIMEOUT); success = true; }
+    if(!success && expect_timeout && state == RUNNING && model.accepted == 0) { set_state(&state, TIMEOUT); success = invalid_expectation_met(&parser, &model, expect_invalid); }
     else if(!success && state == RUNNING) set_state(&state, FAILED);
 done:
     close(fd);

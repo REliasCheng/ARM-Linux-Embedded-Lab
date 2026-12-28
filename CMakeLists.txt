@@ -27,5 +27,13 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
         --simulator ${CMAKE_CURRENT_SOURCE_DIR}/tools/pty_device_simulator.py)
       set_tests_properties(pty_${scenario} PROPERTIES TIMEOUT 12)
     endforeach()
+    foreach(scenario disconnect timeout)
+      add_test(NAME pty_${scenario}_unmet_invalid COMMAND ${Python3_EXECUTABLE}
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/pty_integration.py
+        --scenario ${scenario} --unmet-invalid-expectation
+        --monitor $<TARGET_FILE:device_monitor>
+        --simulator ${CMAKE_CURRENT_SOURCE_DIR}/tools/pty_device_simulator.py)
+      set_tests_properties(pty_${scenario}_unmet_invalid PROPERTIES TIMEOUT 12)
+    endforeach()
   endif()
 endif()
